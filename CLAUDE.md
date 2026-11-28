@@ -6,7 +6,9 @@ database tables, or UI text. `docs/REQUIREMENTS.md` says what to build;
 `docs/TERMINOLOGY-REVIEW.md` explains the open decisions. `docs/OFFLINE-SPEC.md`
 is the draft plan for offline work in the native apps.
 `docs/SCHEDULING-REVISION.md` is the plan for the v0.9 scheduling revision
-(D19), waiting for Lauren's approval.
+(D19), waiting for Lauren's approval. `docs/SCHEDULE-SHEET.md` is the design
+for the workbook-style scheduling sheet on the website (D21), waiting for
+Lauren's approval.
 
 ## What this app is
 
@@ -109,6 +111,7 @@ D1: the review suggested "Ensemble Program"; the model uses `Residency`).
 | D18 | Offline on the phone app (OFFLINE-SPEC O5, O7, O8) | **Decided Nov 23 (Lauren), built (PR #78):** residents added offline (name clash → Needs attention); resident names (no rooms) kept encrypted on the phone, read logging after B5; 14 days offline since the last confirmed sign-in |
 | D19 | Scheduling revision for v0.9 (revises D17, v0.25, v0.35, v0.41; plan in `docs/SCHEDULING-REVISION.md`) | **Decided Nov 27 (Lauren and Ryan), not built yet:** (a) v0.8 ships as is, all of this is v0.9; (b) a season grid per building, the whole season, edited in place by musicians and staff; (c) until the calendar is sent, any musician playing a date sets or changes its Program Leader, no approval, logged and notified to the Iris Supervisor; a leader who can't play leaves the date "needs a leader", not "No Program"; (d) a leader tally (dates led per month, norm 2–3) for Iris Admins and Iris Supervisors only; (e) "I can't play" per date, on any date a musician plays as soon as it exists; no ranges; (f) one-time dates may have candidate dates, internal only, never sent; choosing one removes the others; (g) no lock at the meeting: sending to the partner is what locks dates for musicians; later stages unchanged; (h) months become editable without the point person opening them (how: plan, to confirm); (i) on screen "point person" → "Iris Supervisor", "admin lead" → "Lead Musician" (identifiers unchanged); (j) the Iris Supervisor and Lead Musician add and edit rooms at their residency's buildings, logged. Open questions: plan section 8 |
 | D20 | Nine simplifications (Ryan, Nov 27): names, Site Details, dates made from a program's Ends date, months open themselves, "No Program" typed as the title, three-stage month | **Decided Nov 27 (Ryan):** Iris Supervisor / Lead Musician on screen; Site Details page with the collaboration target; usual lengths retired; saving a weekly program makes its dates up to Ends (or season end), no "Fill the whole season"; a month opens when its first date exists; a title of "No Program" makes the date No Program (not paid, not billed); stages team editing → sent to partner (only partner changes, entered by the Lead Musician; anything else needs the Iris Supervisor) → final (locks when the Lead Musician confirms, by the 15th); after sending, no partner-canceled option ahead of the day. Built in PRs #116–#119; follow-up: no Fill buttons (months fill themselves), collaboration target on the admin Site details page, a website Calendar page; rooms added on the partner's page (one hidden building per one-building partner), and the Iris Supervisor adds and renames rooms at their program's buildings |
+| D21 | The web scheduling page as a workbook-style sheet (plan in `docs/SCHEDULE-SHEET.md`) | **Decided Nov 28 (Lauren and Ryan), not built yet:** the web scheduling page becomes a workbook-style sheet; revises D19-b. Website only; same tables, rules and audit log; open questions: plan section 10 |
 
 Treat **Open** and **Assumed** items as ask-first. **Decided** items are recorded in `DOMAIN-MODEL.md`.
 
