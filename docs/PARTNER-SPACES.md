@@ -1,6 +1,6 @@
 # Partner spaces (D22)
 
-_Draft v0.1, November 28, 2026. A design for Lauren's approval; no code,
+_Draft v0.2, November 28, 2026 (v0.2: colors checked against the Iris brand guide, June 2026). A design for Lauren's approval; no code,
 migrations or tests change until she approves it. Decided Nov 28 (Lauren and
 Ryan): one app, one database, one codebase, but each `Partner` gets its own
 look and a few settings of its own, the way Canvas gives each university its
@@ -163,9 +163,23 @@ pink as its dark-mode accent.
 
 ## 4. Colors
 
-Ryan's note asked for any colors already defined; **none are defined in the
-repository or the docs**, and the request left that slot blank, so the
-colors below are proposals (question 1).
+**What the brand guide settles.** Iris's brand guide ("Brand Assets", June
+2026) defines exactly **four colors**: purple #411F50, orange #E84B1B, blue
+#629BD3 and pink #F29FC5, the same values as `globals.css`. It also sets the
+type (Montserrat Bold for titles, Medium for subheadings and captions,
+Regular for body text, "in Google"), which the app already follows. It
+defines **no partner colors** and no tints or shades.
+
+**What it leaves open.** Four brand colors can't cover eight partners:
+purple is CESLC's; orange competes with the app's "needs attention" color;
+pink collides with CESLC's dark mode (question 3). That leaves **blue** as
+the only brand color free for another partner. The other colors below
+(teal, green, gold, indigo, cranberry) are **new**, chosen to sit with the
+brand palette: similar strength to the brand blue and purple, distinct
+from each other. They extend the brand, so they need Lauren's yes, and
+perhaps the brand designer's (question 1). Lighter or darker versions of
+the four brand colors were considered and dropped: a light purple and a
+dark purple read as the same partner at a glance.
 
 The picture at the top shows each one. Contrast ratios: "on white" is the
 raw color as text on white; the others are the derived variants. 4.5:1 is
@@ -211,7 +225,7 @@ partners are set by an admin after approval, question 1):
 | Asbury Methodist Village | Green |
 | Winter Growth | Gold |
 | Splendido at Rancho Vistoso | Indigo |
-| Arbor Place | Pink |
+| Arbor Place | Pink, if question 3 keeps it for partners; otherwise Teal (shared) |
 | Saint Mary's Communities | Blue (shared: no musicians in common with the other Blue partner in the seed) |
 
 Seven recommended colors for eight seed partners means one is shared. A
@@ -340,10 +354,13 @@ wait for Lauren's look and feel.
 
 A recommendation follows each.
 
-1. **Colors.** No partner colors are defined anywhere yet. Lauren picks from
-   the swatches (or brings her own; the app will derive accessible
-   variants), and assigns them to real partners on Admin → Partners after
-   PR 1. _Recommend: the seed assignment in section 4 as a starting point._
+1. **Colors.** The brand guide gives four colors and no partner colors.
+   Partner spaces need more, so the guide would be extended with new ones.
+   Lauren picks from the swatches (or brings her own, perhaps from the brand
+   designer; the app derives accessible variants of any color), and assigns
+   them to real partners on Admin → Partners after PR 1. _Recommend: blue
+   from the brand, plus the five new colors marked recommended, starting
+   from the seed assignment in section 4._
 2. **Filter or mode.** Mixed screens show every partner with a filter
    ("All partners" by default), rather than one current partner for the
    whole app? _Recommend: the filter; a mode can hide another partner's
