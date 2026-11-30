@@ -24,6 +24,16 @@
   --iris: #411f50;
   --iris-strong: #2c1437;
   --iris-soft: #f3edf6;
+
+  /* The schedule sheet (D21, docs/SCHEDULE-SHEET.md): the monthly workbook's cell roles. */
+  --sheet-grey: #efefef;
+  --sheet-white: #ffffff;
+  --sheet-yellow: #fff2cc;
+  --sheet-month: #ffe599;
+  --sheet-needs: #b7e1cd;
+  --sheet-line: #d4d4d4;
+  --sheet-text: #1f1f1f;
+  --sheet-quiet: #6b6b6b;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -36,6 +46,54 @@
     --iris: #f29fc5;
     --iris-strong: #f7c2da;
     --iris-soft: #34203f;
+
+    --sheet-grey: #2b2230;
+    --sheet-white: #1d1422;
+    --sheet-yellow: #3d3420;
+    --sheet-month: #5a4a1c;
+    --sheet-needs: #1f4436;
+    --sheet-line: #3f3346;
+    --sheet-text: #f1ebf4;
+    --sheet-quiet: #a99db0;
+  }
+}
+
+/* Printing the schedule sheet: only the sheet, landscape, light colors. */
+@media print {
+  @page {
+    size: letter landscape;
+    margin: 0.4in;
+  }
+  body:has(.schedule-sheet) * {
+    visibility: hidden;
+  }
+  body:has(.schedule-sheet) .schedule-sheet,
+  body:has(.schedule-sheet) .schedule-sheet * {
+    visibility: visible;
+  }
+  body:has(.schedule-sheet) .schedule-sheet {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    translate: none;
+    transform: none;
+    --sheet-grey: #efefef;
+    --sheet-white: #ffffff;
+    --sheet-yellow: #fff2cc;
+    --sheet-month: #ffe599;
+    --sheet-needs: #b7e1cd;
+    --sheet-line: #999999;
+    --sheet-text: #000000;
+    --sheet-quiet: #555555;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .schedule-sheet .sheet-noprint {
+    display: none;
+  }
+  .schedule-sheet thead {
+    display: table-header-group;
   }
 }
 

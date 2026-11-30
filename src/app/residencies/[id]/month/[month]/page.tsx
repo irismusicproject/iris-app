@@ -8,6 +8,7 @@ import { recurrenceLabel, SESSION_KIND_LABELS, type CancellationReason, type Ser
 import { formatDay, formatMonth, formatTime, isMonth, localDateTime, monthWindow, shiftMonth } from "@/shared/domain/time";
 import { AddOneTimeForm } from "../month-controls";
 import { PublishPanel, type ScheduleCheckRow } from "../publish-panel";
+import { ScheduleSheet, SheetTabs, sheetRows } from "../schedule-sheet";
 import { ScheduleHeader, SessionCard, type CardSession } from "../session-card";
 import { StagePanel, type Stage } from "../stage-panel";
 import { DeleteSeriesButton, EndSeriesForm, SeriesForm } from "../../season/series-form";
@@ -74,6 +75,7 @@ export default async function MonthPage({
     .select("site(id, display_name, timezone, location(id, display_name, active))")
     .eq("residency_id", id);
   const sites = ((siteRows ?? []) as unknown as SiteRow[]).map((r) => r.site!).filter(Boolean).sort((a, b) => a.display_name.localeCompare(b.display_name));
+  const showAll = siteParam === "all" && sites.length > 1;
   const site = sites.find((s) => s.id === siteParam) ?? sites[0];
   const monthLabel = formatMonth(month);
   const base = `/residencies/${id}/month`;
@@ -185,6 +187,34 @@ export default async function MonthPage({
     (s) => s.location?.site_id === site.id && localDateTime(s.starts_at, tz).date.startsWith(month),
   );
 
+  // The sheet (D21 step 1): this building's month, or every building on the All tab.
+  const monthHref = (m: string) => `${base}/${m}?site=${showAll ? "all" : site.id}`;
+  const tabs = [...sites.map((x) => ({ id: x.id, label: x.display_name })), ...(sites.length > 1 ? [{ id: "all", label: "All" }] : [])];
+  const tabHref = (sid: string) => `${base}/${month}?site=${sid}`;
+  const sheetFor = (x: (typeof sites)[number]) =>
+    sheetRows(
+      ((sessionRows ?? []) as unknown as SessionRow[]).filter((s) => s.location?.site_id === x.id && localDateTime(s.starts_at, x.timezone).date.startsWith(month)),
+      x.display_name,
+      x.timezone,
+      nameOf,
+    );
+  if (showAll) {
+    return (
+      <AppShell isAdmin={isAdmin}>
+        <Link href={`/residencies/${id}`} className="text-sm text-muted hover:text-foreground">← {residency.name}</Link>
+        <p className="mt-3 text-sm font-medium text-muted">Site Details</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">All buildings · {monthLabel}</h1>
+        <p className="mt-2 text-sm text-muted">Every building, read-only. Open a building&apos;s tab to change its dates.</p>
+        <div className="schedule-sheet relative left-1/2 w-[calc(100vw-2rem)] max-w-[84rem] -translate-x-1/2 mt-5 flex flex-col gap-6">
+          {sites.map((x, i) => (
+            <ScheduleSheet key={x.id} siteName={x.display_name} month={month} rows={sheetFor(x)} monthHref={i === 0 ? monthHref : undefined} />
+          ))}
+        </div>
+        <SheetTabs tabs={tabs} current="all" href={tabHref} />
+      </AppShell>
+    );
+  }
+
   type RosterRow = { roster_member: { person_id: string; left_on: string | null }[] };
   const rosterMap = new Map<string, string>();
   for (const s of (rosterRows ?? []) as unknown as RosterRow[])
@@ -255,22 +285,7 @@ export default async function MonthPage({
     <AppShell isAdmin={isAdmin}>
       <Link href={`/residencies/${id}`} className="text-sm text-muted hover:text-foreground">← {residency.name}</Link>
       <p className="mt-3 text-sm font-medium text-muted">Site Details</p>
-      <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{site.display_name} · {monthLabel}</h1>
-        <nav className="flex gap-2 text-sm" aria-label="Months">
-          <Link href={`${base}/${shiftMonth(month, -1)}?site=${site.id}`} className="rounded-full border border-border px-3 py-1 hover:bg-iris-soft">← {formatMonth(shiftMonth(month, -1))}</Link>
-          <Link href={`${base}/${shiftMonth(month, 1)}?site=${site.id}`} className="rounded-full border border-border px-3 py-1 hover:bg-iris-soft">{formatMonth(shiftMonth(month, 1))} →</Link>
-        </nav>
-      </div>
-      {sites.length > 1 && (
-        <nav className="mt-3 flex flex-wrap gap-2 text-sm" aria-label="Sites">
-          {sites.map((s) => (
-            <Link key={s.id} href={`${base}/${month}?site=${s.id}`} className={`rounded-full px-3 py-1 ${s.id === site.id ? "bg-iris text-white dark:text-background" : "border border-border hover:bg-iris-soft"}`}>
-              {s.display_name}
-            </Link>
-          ))}
-        </nav>
-      )}
+      <h1 className="mt-1 text-2xl font-semibold tracking-tight">{site.display_name} · {monthLabel}</h1>
       <p className="mt-3 text-sm">
         <span className="rounded-full bg-iris-soft px-3 py-1">{stateLabel}</span>
         {drafts > 0 && <span className="ml-2 text-muted">{drafts} draft{drafts === 1 ? "" : "s"}</span>}
@@ -284,6 +299,27 @@ export default async function MonthPage({
           : " · On draft dates you play in, you can edit the notes, room and musicians, and add the title when you lead the date (type “No Program” as the title to cancel it). The Iris Supervisor sets leaders; to change one, propose a different leader under More. Once the Lead Musician sends the calendar to the partner (the 10th), ask the Iris Supervisor for any change.")}
         {access.isAdminLead && !access.canSchedule && " As Lead Musician, you send the calendar to the partner on the 10th, enter the partner's changes, and mark it final by the 15th."}
       </p>
+
+      {(stage || access.canSchedule) && (
+        <StagePanel
+          residencyId={id}
+          siteId={site.id}
+          siteName={site.display_name}
+          month={month}
+          monthLabel={monthLabel}
+          stage={stage}
+          dueTeam={sm?.team_due_on ?? null}
+          dueFinal={sm?.final_due_on ?? null}
+          canSchedule={access.canSchedule}
+          isAdminLead={access.isAdminLead}
+        />
+      )}
+
+      <section className="schedule-sheet relative left-1/2 w-[calc(100vw-2rem)] max-w-[84rem] -translate-x-1/2 mt-6" aria-label={`${site.display_name} schedule sheet`}>
+        <ScheduleSheet siteName={site.display_name} month={month} rows={sheetFor(site)} monthHref={monthHref} />
+        <SheetTabs tabs={tabs} current={site.id} href={tabHref} />
+        <p className="sheet-noprint mt-2 text-xs text-muted">The sheet is read-only for now. To change a date, use its card under Dates below. Ctrl+P prints only the sheet.</p>
+      </section>
 
       {endedNote && (
         <section role="status" className="mt-5 rounded-xl border border-iris/40 bg-iris-soft p-4 text-sm">
@@ -387,21 +423,6 @@ export default async function MonthPage({
       </section>
 
 
-      {(stage || access.canSchedule) && (
-        <StagePanel
-          residencyId={id}
-          siteId={site.id}
-          siteName={site.display_name}
-          month={month}
-          monthLabel={monthLabel}
-          stage={stage}
-          dueTeam={sm?.team_due_on ?? null}
-          dueFinal={sm?.final_due_on ?? null}
-          canSchedule={access.canSchedule}
-          isAdminLead={access.isAdminLead}
-        />
-      )}
-
       {/* Months not opened through the cycle keep the earlier review-and-publish steps. */}
       {sessions.length > 0 && !stage && (
         <PublishPanel
@@ -424,7 +445,7 @@ export default async function MonthPage({
 
       {special.length > 0 && (
         <section className={card}>
-          <h2 className="text-lg font-semibold">Special events</h2>
+          <h2 className="text-lg font-semibold">Dates: special events</h2>
           <div className="mt-3"><ScheduleHeader /></div>
           <ul>{special.map((s) => <SessionCard key={s.id} session={toCard(s, false)} {...cardProps} />)}</ul>
         </section>
@@ -432,7 +453,7 @@ export default async function MonthPage({
 
       {(blocks.length > 0 || others.length > 0) && (
         <section className={card}>
-          <h2 className="text-lg font-semibold">Regular programming</h2>
+          <h2 className="text-lg font-semibold">Dates: regular programming</h2>
           <div className="mt-3"><ScheduleHeader /></div>
           {blocks.map((b) => (
             <div key={b[0].series_id} className="mt-4 border-t border-border pt-3 first:border-t-0">
