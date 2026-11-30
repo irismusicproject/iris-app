@@ -46,7 +46,7 @@ test("The month opens by itself; a musician marks 'I can't play'; the Iris Super
     must(await d.from("session_assignment").insert([{ session_id: s.id, person_id: lead.id, role: "leader" }, { session_id: s.id, person_id: mus.id, role: "participant" }]).select(), "who plays");
 
   const path = `/residencies/${res.id}/month/${month}`;
-  const cantPlay = (p: Page) => p.getByRole("button", { name: "I can't play this date" });
+  const cantPlay = (p: Page) => p.getByRole("button", { name: "Mark me absent" });
 
   // D20 (Nov 27, 2026): the month opened for the team by itself when its first
   // dates were added; there is no "Open" button any more.
@@ -65,19 +65,17 @@ test("The month opens by itself; a musician marks 'I can't play'; the Iris Super
   // C1: Mira marks the first date "I can't play". No approval; it counts at once.
   await musPage.reload();
   await expect(musPage.getByText(/Team editing/)).toBeVisible();
-  await musPage.getByRole("button", { name: "More" }).first().click();
   await cantPlay(musPage).click();
-  await expect(musPage.getByRole("button", { name: /Marked: I can't play/ })).toBeVisible();
+  await expect(musPage.getByRole("button", { name: /Undo: I can play/ })).toBeVisible();
   await expect.poll(async () => (await d.from("session_assignment").select("status").eq("session_id", dates[0].id).eq("person_id", mus.id).single()).data?.status, { timeout: 10_000 }).toBe("absent");
 
-  // C4: the Iris Supervisor sees Mira as not playing that date (struck through) and is emailed.
+  // C4: the Iris Supervisor sees Mira under Musicians Absent on the sheet (D21) and is emailed.
   await pointPage.reload();
-  await pointPage.getByRole("button", { name: "More" }).first().click();
-  await expect(pointPage.locator(".line-through", { hasText: "Mira" }).first()).toBeVisible();
+  await expect(pointPage.locator('td[data-col-name="absent"]', { hasText: "Mira" }).first()).toBeVisible();
   await expect.poll(async () => (await d.from("notification").select("id", { count: "exact", head: true }).eq("kind", "absence_marked").eq("person_id", point.id)).count, { timeout: 10_000 }).toBe(1);
 
   // C7: Mira undoes it while the month is still open.
-  await musPage.getByRole("button", { name: /Marked: I can't play/ }).click();
+  await musPage.getByRole("button", { name: /Undo: I can play/ }).click();
   await expect(cantPlay(musPage)).toBeVisible();
   await expect.poll(async () => (await d.from("session_assignment").select("status").eq("session_id", dates[0].id).eq("person_id", mus.id).single()).data?.status, { timeout: 10_000 }).toBe("assigned");
 
@@ -89,6 +87,5 @@ test("The month opens by itself; a musician marks 'I can't play'; the Iris Super
   await leadPage.getByRole("button", { name: "Send", exact: true }).click();
   await expect.poll(async () => (await d.from("schedule_month").select("stage").eq("residency_id", res.id).maybeSingle()).data?.stage, { timeout: 15_000 }).toBe("sent_to_partner");
   await musPage.reload();
-  await musPage.getByRole("button", { name: "More" }).first().click();
   await expect(cantPlay(musPage)).toHaveCount(0);
 });

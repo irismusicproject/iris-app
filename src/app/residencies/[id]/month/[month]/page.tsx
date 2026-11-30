@@ -8,7 +8,8 @@ import { recurrenceLabel, SESSION_KIND_LABELS, type CancellationReason, type Ser
 import { formatDay, formatMonth, formatTime, isMonth, localDateTime, monthWindow, shiftMonth } from "@/shared/domain/time";
 import { AddOneTimeForm } from "../month-controls";
 import { PublishPanel, type ScheduleCheckRow } from "../publish-panel";
-import { ScheduleSheet, SheetTabs, sheetRows } from "../schedule-sheet";
+import { ScheduleSheet, SheetTabs } from "../schedule-sheet";
+import { sheetRows } from "../sheet-rows";
 import { ScheduleHeader, SessionCard, type CardSession } from "../session-card";
 import { StagePanel, type Stage } from "../stage-panel";
 import { DeleteSeriesButton, EndSeriesForm, SeriesForm } from "../../season/series-form";
@@ -186,17 +187,19 @@ export default async function MonthPage({
     (s) => s.location?.site_id === site.id && localDateTime(s.starts_at, tz).date.startsWith(month),
   );
 
-  // The sheet (D21 step 1): this building's month.
-  const monthHref = (m: string) => `${base}/${m}?site=${site.id}`;
+  // The sheet (D21): this building's month, with building tabs under it.
   const tabs = sites.map((x) => ({ id: x.id, label: x.display_name }));
-  const tabHref = (sid: string) => `${base}/${month}?site=${sid}`;
-  const sheetFor = (x: (typeof sites)[number]) =>
-    sheetRows(
-      ((sessionRows ?? []) as unknown as SessionRow[]).filter((s) => s.location?.site_id === x.id && localDateTime(s.starts_at, x.timezone).date.startsWith(month)),
-      x.display_name,
-      x.timezone,
-      nameOf,
-    );
+  // "Email the Iris Supervisor" once the calendar is sent (Lauren, Nov 29, 2026).
+  const { data: staffRows } = await supabase
+    .from("staff_assignment")
+    .select("person(email), starts_on, ends_on")
+    .eq("residency_id", id)
+    .eq("role", "point_person");
+  const today = new Date().toISOString().slice(0, 10);
+  const supervisorEmail =
+    ((staffRows ?? []) as unknown as { person: { email: string } | null; starts_on: string; ends_on: string | null }[]).find(
+      (r) => r.starts_on <= today && (!r.ends_on || r.ends_on >= today),
+    )?.person?.email ?? null;
   type RosterRow = { roster_member: { person_id: string; left_on: string | null }[] };
   const rosterMap = new Map<string, string>();
   for (const s of (rosterRows ?? []) as unknown as RosterRow[])
@@ -288,10 +291,17 @@ export default async function MonthPage({
         />
       )}
 
-      <section className="schedule-sheet relative left-1/2 w-[calc(100vw-2rem)] max-w-[84rem] -translate-x-1/2 mt-6" aria-label={`${site.display_name} schedule sheet`}>
-        <ScheduleSheet siteName={site.display_name} month={month} rows={sheetFor(site)} monthHref={monthHref} />
-        <SheetTabs tabs={tabs} current={site.id} href={tabHref} />
-        <p className="sheet-noprint mt-2 text-xs text-muted">The sheet is read-only for now; typing in it comes next. Ctrl+P prints only the sheet.</p>
+      <section className="schedule-sheet relative left-1/2 w-[calc(100vw-2rem)] max-w-[90rem] -translate-x-1/2 mt-6" aria-label={`${site.display_name} schedule sheet`}>
+        <ScheduleSheet
+          siteName={site.display_name}
+          month={month}
+          rows={sheetRows(sessions, site.display_name, toCard)}
+          monthBase={base}
+          siteId={site.id}
+          editing={{ ...cardProps, supervisorEmail }}
+        />
+        <SheetTabs tabs={tabs} current={site.id} base={`${base}/${month}`} />
+        <p className="sheet-noprint mt-2 text-xs text-muted">Each cell saves when you leave it. The ⋯ at the end of a row has musicians, moving a date and more. Ctrl+P prints only the sheet.</p>
       </section>
 
       {endedNote && (

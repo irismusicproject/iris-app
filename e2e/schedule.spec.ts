@@ -66,8 +66,9 @@ test("Weekly programs fill the month; the Iris Supervisor sets leaders, musician
   for (const sr of must(await d.from("series").select("id").eq("residency_id", res.id), "series"))
     must(await d.rpc("generate_series_dates", { p_series: sr.id }), "dates");
   await pointPage.reload();
-  await expect(pointPage.getByRole("heading", { name: "Jam Band" })).toBeVisible();
-  await expect(pointPage.getByRole("heading", { name: "Lessons" })).toBeVisible();
+  // The schedule sheet (D21): one block per weekly program, Jam Band (3 pm) before Lessons (no set time).
+  await expect(pointPage.getByLabel(/^Title for Tuesday/).first()).toHaveValue("Jam Band");
+  await expect(pointPage.getByLabel(/^Title for Tuesday/).last()).toHaveValue("Lessons");
   await expect(pointPage.getByText("3:00 PM").first()).toBeVisible();
 
   // 2. A roster musician changes a draft's room. They can't fill the month,
@@ -75,8 +76,7 @@ test("Weekly programs fill the month; the Iris Supervisor sets leaders, musician
   const musPage = await as(browser, mus, path);
   await expect(musPage.getByRole("button", { name: /^Fill in/ })).toHaveCount(0);
   await expect(musPage.getByRole("button", { name: /No Program/ })).toHaveCount(0); // no button for anyone since D20
-  // The room menu sits under each date's "More" (workbook layout, #35).
-  await musPage.getByRole("button", { name: "More" }).first().click();
+  // The Location column of the schedule sheet (D21).
   await musPage.getByLabel(/^Room for Tuesday/).first().selectOption({ label: "Lounge" });
   await expect(musPage.getByText("Room saved.")).toBeVisible();
 
@@ -94,9 +94,9 @@ test("Weekly programs fill the month; the Iris Supervisor sets leaders, musician
   await expect(pointPage.getByLabel(/^Leader for Tuesday/).first().locator("option:checked")).toHaveText("Mira");
   // Back to no leader ("Pick…") works too: it failed on staging, Nov 25, 2026.
   await pointPage.getByLabel(/^Leader for Tuesday/).first().selectOption({ value: "" });
-  await expect(pointPage.getByText("Leader set.")).toBeVisible();
+  await expect(pointPage.getByText("Leader cleared.")).toBeVisible();
   await pointPage.reload();
-  await expect(pointPage.getByLabel(/^Leader for Tuesday/).first().locator("option:checked")).toHaveText("Pick…");
+  await expect(pointPage.getByLabel(/^Leader for Tuesday/).first().locator("option:checked")).toHaveText(""); // an empty leader cell, shaded "Needs a leader"
   await pointPage.getByLabel(/^Leader for Tuesday/).first().selectOption({ label: "Mira" });
   await expect(pointPage.getByText("Leader set.")).toBeVisible();
 
@@ -116,9 +116,11 @@ test("Weekly programs fill the month; the Iris Supervisor sets leaders, musician
   //    published dates).
   await pointPage.reload();
   await pointPage.waitForLoadState("networkidle");
-  const jamBlock = pointPage.locator("div", { has: pointPage.getByRole("heading", { name: "Jam Band" }) }).last();
+  const titles = pointPage.getByLabel(/^Title for /);
+  const values = await titles.evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value));
+  const lastJam = values.reduce((last, v, i) => (v.startsWith("Jam Band") ? i : last), -1);
   // D20: there is no button; typing "No Program" as the title does it.
-  const lastTitle = jamBlock.getByLabel(/^Title for /).last();
+  const lastTitle = titles.nth(lastJam);
   await lastTitle.fill("No Program");
   await lastTitle.press("Enter");
   // What matters is the record: wait for the database to show one canceled date.
