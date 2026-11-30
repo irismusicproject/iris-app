@@ -1,6 +1,6 @@
 # Partner spaces (D22)
 
-_Draft v0.2, November 28, 2026 (v0.2: colors checked against the Iris brand guide, June 2026). A design for Lauren's approval; no code,
+_Draft v0.3, November 29, 2026 (v0.3: Lauren accepted every recommendation in section 10, Nov 29; v0.2: colors checked against the Iris brand guide, June 2026). A design for Lauren's approval; no code,
 migrations or tests change until she approves it. Decided Nov 28 (Lauren and
 Ryan): one app, one database, one codebase, but each `Partner` gets its own
 look and a few settings of its own, the way Canvas gives each university its
@@ -351,6 +351,10 @@ wait for Lauren's look and feel.
 ---
 
 ## 10. Open questions
+
+> **Answered by Lauren, Nov 29, 2026:** every recommendation is accepted,
+> including new colors beyond the brand guide's four (brand blue plus the
+> new colors marked recommended) and the permission rule in question 10.
 
 A recommendation follows each.
 
