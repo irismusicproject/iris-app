@@ -287,7 +287,7 @@ function DateRow({
 
   return (
     <>
-      <tr data-session={s.id}>
+      <tr data-session={s.id} className="group">
         <th scope="row" className={`${cell} sticky left-0 z-10 whitespace-nowrap text-left font-normal ${row.dayRole === "calc" ? bg.grey : bg.white}`}>{day}</th>
         <td className={`${cell} whitespace-nowrap ${row.timeRole === "block-first" ? bg.yellow : row.timeRole === "calc" ? bg.grey : bg.white}`}>{s.timeLabel ?? ""}</td>
 
@@ -344,7 +344,7 @@ function DateRow({
               removeLabel={(n) => `${n} can play after all on ${day}`}
               onRemove={(id) => run(() => setMusicianAbsent(e.residencyId, id, false), "Back as playing.")}
               addLabel={`Mark a musician absent on ${day}`}
-              addPrompt="+ Absent…"
+              addPrompt="+"
               options={r.playing.map((a) => ({ id: a.id, label: a.name }))}
               onAdd={(id) => run(() => setMusicianAbsent(e.residencyId, id, true), "Marked absent.")}
               pending={pending}
@@ -376,7 +376,7 @@ function DateRow({
               removeLabel={(n) => `Remove ${n} from ${day}`}
               onRemove={(id) => run(() => removeMusician(e.residencyId, id), "Musician removed.")}
               addLabel={`Add a musician to ${day}`}
-              addPrompt="+ Add…"
+              addPrompt="+"
               options={notOnIt}
               onAdd={(id) => run(() => addMusician(e.residencyId, s.id, id), "Musician added.")}
               pending={pending}
@@ -461,15 +461,22 @@ function NameList({
   pending: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-      {names.map((n) => (
+    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+      {names.map((n, i) => (
         <span key={n.id} className="whitespace-nowrap">
           {n.name}
           {!n.locked && (
-            <button type="button" disabled={pending} aria-label={removeLabel(n.name)} onClick={() => onRemove(n.id)} className="sheet-noprint ml-0.5 text-[var(--sheet-quiet)] hover:text-foreground disabled:opacity-60">
+            <button
+              type="button"
+              disabled={pending}
+              aria-label={removeLabel(n.name)}
+              onClick={() => onRemove(n.id)}
+              className="sheet-noprint ml-0.5 text-[var(--sheet-quiet)] hover:text-foreground focus:inline disabled:opacity-60 [@media(hover:hover)]:hidden [@media(hover:hover)]:group-hover:inline [@media(hover:hover)]:group-focus-within:inline"
+            >
               ×
             </button>
           )}
+          {i < names.length - 1 && ","}
         </span>
       ))}
       {options.length > 0 && (
@@ -478,7 +485,8 @@ function NameList({
           value=""
           disabled={pending}
           onChange={(ev) => ev.target.value && onAdd(ev.target.value)}
-          className="sheet-noprint max-w-[7rem] cursor-pointer bg-transparent text-xs text-iris outline-none focus:ring-2 focus:ring-iris"
+          title={addLabel}
+          className="sheet-noprint w-6 cursor-pointer appearance-none rounded bg-transparent text-center text-sm font-semibold text-iris outline-none hover:bg-iris-soft focus:ring-2 focus:ring-iris [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100"
         >
           <option value="">{addPrompt}</option>
           {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
