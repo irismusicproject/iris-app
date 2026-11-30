@@ -1,6 +1,6 @@
 # The schedule sheet (D21)
 
-_Draft v0.2, November 29, 2026 (v0.2: Lauren's answers, section 10; the sheet's columns are Day, Time, Program Title, Program Leader, Musicians Absent, Participating Musicians, Location, Notes). Draft v0.1, November 28, 2026. A design for Lauren's approval; no feature
+_Draft v0.3, November 29, 2026 (v0.3: step 1 built; Lauren dropped the All tab and moved weekly programs and special events to one section at the bottom of the page instead of a side panel; v0.2: Lauren's answers, section 10; the sheet's columns are Day, Time, Program Title, Program Leader, Musicians Absent, Participating Musicians, Location, Notes). Draft v0.1, November 28, 2026. A design for Lauren's approval; no feature
 code until she approves it. Decided Nov 28 (Lauren and Ryan): the website's
 scheduling page becomes a sheet that looks, feels and works like Iris's
 monthly workbook tabs. Website only; the phone app (`mobile/`) doesn't
