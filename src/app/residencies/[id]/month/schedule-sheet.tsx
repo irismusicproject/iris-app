@@ -59,6 +59,13 @@ const field =
   "block w-full min-h-[1.9rem] bg-transparent px-2 py-1 text-inherit outline-none focus:bg-[var(--sheet-white)] focus:ring-2 focus:ring-inset focus:ring-iris disabled:opacity-60";
 const small = "rounded-full border border-border bg-surface px-3 py-1 text-xs hover:bg-iris-soft disabled:opacity-60";
 
+/** Notes grow taller as they get longer, so the whole note shows (Lauren, Nov 29). */
+function grow(el: HTMLTextAreaElement | null) {
+  if (!el) return;
+  el.style.height = "auto";
+  el.style.height = `${el.scrollHeight}px`;
+}
+
 /** Who may change what on a date: the same rules as the date cards (session-card.tsx). */
 function rulesFor(s: CardSession, e: SheetEditing) {
   const isDraft = s.state === "draft";
@@ -141,9 +148,9 @@ export function ScheduleSheet({
     const target = dir === 1 ? all.find((el) => Number(el.dataset.row) > row) : all.reverse().find((el) => Number(el.dataset.row) < row);
     target?.focus();
   };
-  const keys = (original: string) => (e: KeyboardEvent<HTMLInputElement>) => {
+  const keys = (original: string) => (e: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const el = e.currentTarget;
-    if (e.key === "Enter") {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       el.blur();
       move(el, 1);
@@ -255,7 +262,7 @@ function DateRow({
   editing: SheetEditing;
   pending: boolean;
   run: (fn: () => Promise<ScheduleResult | CycleResult>, done?: string) => void;
-  keys: (original: string) => (ev: KeyboardEvent<HTMLInputElement>) => void;
+  keys: (original: string) => (ev: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
   selectKeys: (ev: KeyboardEvent<HTMLSelectElement>) => void;
   menuOpen: boolean;
   toggleMenu: () => void;
@@ -407,15 +414,18 @@ function DateRow({
 
         <td className={`${r.canEditDetails ? editCell : cell} ${bg.white} whitespace-pre-line`} title={!r.canEditDetails ? r.detailWhy || undefined : undefined}>
           {r.canEditDetails ? (
-            <input
+            <textarea
               key={s.internalNote ?? ""}
               {...attrs("notes")}
               aria-label={`Notes for ${day}`}
               defaultValue={s.internalNote ?? ""}
+              rows={1}
               disabled={pending}
+              ref={grow}
+              onInput={(ev) => grow(ev.currentTarget)}
               onBlur={(ev) => saveNote(ev.currentTarget.value)}
               onKeyDown={keys(s.internalNote ?? "")}
-              className={field}
+              className={`${field} resize-none overflow-hidden`}
             />
           ) : (
             s.internalNote
