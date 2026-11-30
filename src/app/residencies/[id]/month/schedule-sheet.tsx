@@ -13,6 +13,7 @@ import {
   setSessionNote,
   setSessionRoom,
   setSessionTitle,
+  setMusicianAbsent,
   setSessionWhen,
   type ScheduleResult,
 } from "../../schedule-actions";
@@ -337,7 +338,20 @@ function DateRow({
         </td>
 
         <td className={`${cell} ${bg.white}`} data-col-name="absent">
-          {absent.join(", ")}
+          {e.canSchedule && !r.canceled ? (
+            <NameList
+              names={s.assignments.filter((a) => a.status === "absent").map((a) => ({ id: a.id, name: a.name }))}
+              removeLabel={(n) => `${n} can play after all on ${day}`}
+              onRemove={(id) => run(() => setMusicianAbsent(e.residencyId, id, false), "Back as playing.")}
+              addLabel={`Mark a musician absent on ${day}`}
+              addPrompt="+ Absent…"
+              options={r.playing.map((a) => ({ id: a.id, label: a.name }))}
+              onAdd={(id) => run(() => setMusicianAbsent(e.residencyId, id, true), "Marked absent.")}
+              pending={pending}
+            />
+          ) : (
+            absent.join(", ")
+          )}
           {r.canMarkOff && (
             <button
               type="button"
@@ -355,7 +369,22 @@ function DateRow({
           )}
         </td>
 
-        <td className={`${cell} ${bg.white} ${quiet}`}>{playingNames}</td>
+        <td className={`${cell} ${bg.white} ${quiet}`}>
+          {r.canEditDetails && !r.canceled ? (
+            <NameList
+              names={r.playing.map((a) => ({ id: a.id, name: `${a.name}${a.status === "substitute" ? " (sub)" : ""}`, locked: !r.canEdit || (a.role === "leader" && !e.canSchedule) }))}
+              removeLabel={(n) => `Remove ${n} from ${day}`}
+              onRemove={(id) => run(() => removeMusician(e.residencyId, id), "Musician removed.")}
+              addLabel={`Add a musician to ${day}`}
+              addPrompt="+ Add…"
+              options={notOnIt}
+              onAdd={(id) => run(() => addMusician(e.residencyId, s.id, id), "Musician added.")}
+              pending={pending}
+            />
+          ) : (
+            playingNames
+          )}
+        </td>
 
         <td className={`${r.canEditDetails && !r.canceled ? editCell : cell} ${bg.white} ${quiet}`} title={!r.canEditDetails ? r.detailWhy || undefined : undefined}>
           {r.canEditDetails && !r.canceled ? (
@@ -408,6 +437,54 @@ function DateRow({
         </tr>
       )}
     </>
+  );
+}
+
+/** Names in a cell, each with ×, and a small "+ Add…" list (Participating Musicians, Musicians Absent). */
+function NameList({
+  names,
+  removeLabel,
+  onRemove,
+  addLabel,
+  addPrompt,
+  options,
+  onAdd,
+  pending,
+}: {
+  names: { id: string; name: string; locked?: boolean }[];
+  removeLabel: (name: string) => string;
+  onRemove: (id: string) => void;
+  addLabel: string;
+  addPrompt: string;
+  options: Option[];
+  onAdd: (id: string) => void;
+  pending: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+      {names.map((n) => (
+        <span key={n.id} className="whitespace-nowrap">
+          {n.name}
+          {!n.locked && (
+            <button type="button" disabled={pending} aria-label={removeLabel(n.name)} onClick={() => onRemove(n.id)} className="sheet-noprint ml-0.5 text-[var(--sheet-quiet)] hover:text-foreground disabled:opacity-60">
+              ×
+            </button>
+          )}
+        </span>
+      ))}
+      {options.length > 0 && (
+        <select
+          aria-label={addLabel}
+          value=""
+          disabled={pending}
+          onChange={(ev) => ev.target.value && onAdd(ev.target.value)}
+          className="sheet-noprint max-w-[7rem] cursor-pointer bg-transparent text-xs text-iris outline-none focus:ring-2 focus:ring-iris"
+        >
+          <option value="">{addPrompt}</option>
+          {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+        </select>
+      )}
+    </div>
   );
 }
 

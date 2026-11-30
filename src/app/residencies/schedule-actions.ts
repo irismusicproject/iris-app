@@ -290,6 +290,26 @@ export async function removeMusician(residencyId: string, assignmentId: string):
   return ok;
 }
 
+/**
+ * The Iris Supervisor or an admin marks a musician absent on a date, or back
+ * as playing (Lauren, Nov 29, 2026: Musicians Absent on the schedule sheet).
+ * Musicians mark only themselves, through setUnavailable (month-cycle-actions).
+ * The database's rules decide: only people who may change who plays can.
+ */
+export async function setMusicianAbsent(residencyId: string, assignmentId: string, absent: boolean): Promise<ScheduleResult> {
+  await requirePerson();
+  if (!isId(assignmentId)) return { status: "error", message: "That musician isn't on this date." };
+  const supabase = await createClient();
+  const { error, count } = await supabase
+    .from("session_assignment")
+    .update(absent ? { status: "absent", role: "participant" } : { status: "assigned" }, { count: "exact" })
+    .eq("id", assignmentId);
+  if (error) return fail(error);
+  if (!count) return { status: "error", message: "Only the Iris Supervisor or an admin can mark someone else absent." };
+  refresh(residencyId);
+  return ok;
+}
+
 /** Iris Supervisor first, then the Lead Musician may swap; admins always (v0.12). */
 export async function setLeader(residencyId: string, sessionId: string, personId: string): Promise<ScheduleResult> {
   await requirePerson();

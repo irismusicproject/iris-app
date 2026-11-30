@@ -65,7 +65,7 @@ test("The month opens by itself; a musician marks 'I can't play'; the Iris Super
   // C1: Mira marks the first date "I can't play". No approval; it counts at once.
   await musPage.reload();
   await expect(musPage.getByText(/Team editing/)).toBeVisible();
-  await cantPlay(musPage).click();
+  await cantPlay(musPage).first().click();
   await expect(musPage.getByRole("button", { name: /Undo: I can play/ })).toBeVisible();
   await expect.poll(async () => (await d.from("session_assignment").select("status").eq("session_id", dates[0].id).eq("person_id", mus.id).single()).data?.status, { timeout: 10_000 }).toBe("absent");
 
@@ -76,7 +76,7 @@ test("The month opens by itself; a musician marks 'I can't play'; the Iris Super
 
   // C7: Mira undoes it while the month is still open.
   await musPage.getByRole("button", { name: /Undo: I can play/ }).click();
-  await expect(cantPlay(musPage)).toBeVisible();
+  await expect(cantPlay(musPage).first()).toBeVisible();
   await expect.poll(async () => (await d.from("session_assignment").select("status").eq("session_id", dates[0].id).eq("person_id", mus.id).single()).data?.status, { timeout: 10_000 }).toBe("assigned");
 
   // D20: no confirm step. The Lead Musician sends it to the partner; after
