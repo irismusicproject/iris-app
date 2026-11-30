@@ -1,6 +1,6 @@
 # Scheduling revision for v0.9 (D19)
 
-_Draft v0.2, November 27, 2026 (v0.2: point 2 corrected, the Lead Musician's leader rule is v0.18, not a gap; Q14 done; Q15 added). A plan for Lauren's approval; no code changes
+_Draft v0.3, November 29, 2026 (v0.3: Lauren's answers to section 8, Nov 29; v0.2: point 2 corrected, the Lead Musician's leader rule is v0.18, not a gap; Q14 done; Q15 added). A plan for Lauren's approval; no code changes
 until she approves it. Decisions D19-a to D19-j are Lauren's and Ryan's (Nov
 27, 2026); where one conflicts with an earlier rule, D19 wins and the section
 below says which rule it revises. DOMAIN-MODEL.md stays the authority for
@@ -540,6 +540,37 @@ can see every change from the first day musicians have the new freedom.
 ---
 
 ## 8. Questions for Lauren and Ryan
+
+> **Answered by Lauren, Nov 29, 2026.** Q9, Q10, Q11 and Q14 were already
+> settled by D20 (built). The rest:
+> - **Q1:** a musician playing the date may make **anyone playing it** the
+>   leader (as recommended).
+> - **Q2, Q3:** the tally is for **Iris Admins and the Iris Supervisor**
+>   only, counted **per building** (not across the program's buildings);
+>   the 2–3 norm is a setting per residency.
+> - **Q4:** the Iris Supervisor gets **one daily summary** of musicians'
+>   changes (leaders, titles, notes, rooms); only absences ("I can't play")
+>   are emailed right away.
+> - **Q5:** after the calendar is sent, a musician who can't play **emails
+>   the Iris Supervisor from their own email**: the app opens a message
+>   addressed to them and records nothing.
+> - **"I can't play" becomes a column.** On the web sheet (D21) the button
+>   is replaced by a **Musicians Absent** column: a musician adds only their
+>   own name; the Iris Supervisor and admins may add anyone; a name there
+>   leaves Participating Musicians. On the phone a button stays, worded to
+>   match. Same data as today (`SessionAssignment.status = absent`).
+> - **Q6:** blackout dates (`Closure`, scope person) are **dropped from
+>   version 1** (revises D13); per-date absences cover them.
+> - **Q7, Q8 (candidate dates, D19-f):** **dropped.** A one-time event is a
+>   placeholder draft date until the Iris Supervisor settles it in a
+>   meeting; no candidate groups.
+> - **Q12:** Recent changes are for the **Iris Supervisor and admins only**,
+>   and needn't be prominent: somewhere they can find it to take a closer
+>   look.
+> - **Q13:** the Iris Supervisor and Lead Musician may **add, rename and
+>   retire** rooms (never delete), logged.
+> - **Q15:** the Lead Musician sets leaders on **any** draft date, like the
+>   Iris Supervisor, logged.
 
 Permissions are involved in almost every item, so each needs a yes even where
 D19 seems to settle it (CLAUDE.md stop-and-ask). A recommendation follows each
