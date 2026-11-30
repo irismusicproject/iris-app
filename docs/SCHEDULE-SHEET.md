@@ -1,6 +1,6 @@
 # The schedule sheet (D21)
 
-_Draft v0.1, November 28, 2026. A design for Lauren's approval; no feature
+_Draft v0.2, November 29, 2026 (v0.2: Lauren's answers, section 10; the sheet's columns are Day, Time, Program Title, Program Leader, Musicians Absent, Participating Musicians, Location, Notes). Draft v0.1, November 28, 2026. A design for Lauren's approval; no feature
 code until she approves it. Decided Nov 28 (Lauren and Ryan): the website's
 scheduling page becomes a sheet that looks, feels and works like Iris's
 monthly workbook tabs. Website only; the phone app (`mobile/`) doesn't
@@ -77,6 +77,13 @@ tabs); none is copied here, in the mock-up or anywhere in the repository.
 ---
 
 ## 2. Layout
+
+> **Columns, Lauren, Nov 29, 2026:** **Day | Time | Program Title |
+> Program Leader | Musicians Absent | Participating Musicians | Location |
+> Notes.** This replaces the greyed "with [names]" after the title
+> (question 1) and puts rooms in a column (question 2). The table below
+> still shows the workbook's five columns; the three new ones sit between
+> Program Leader and Notes.
 
 The page keeps its address (`/residencies/[id]/month/[month]?site=…`), so
 every link to it (Home, To do, the Calendar page, emails) keeps working.
@@ -169,8 +176,9 @@ each resolves to on the right.
 | Program Title | `Session.title` | "No Program" makes the date No Program (`schedule_state = canceled`, `cancellation_reason = other`, D20, v0.50) |
 | Program Leader | The playing `SessionAssignment` with `role = leader` | "-" = none; blank = needs a leader (highlighted). One-to-ones and other relationship building show "-" (no leader needed) |
 | Notes | `Session.internal_note` | Never prints on the partner calendar |
-| "with [names]" in the title | The date's playing `SessionAssignment`s, first names | Shown, greyed, never stored in the title (D12, question 1) |
-| Room (not in the workbook) | `Session.location_id` → `Location` | No column; on the date's menu (question 2) |
+| Musicians Absent (v0.2) | The date's `SessionAssignment`s with `status = absent`, first names | Replaces the "I can't play" button on the web. A musician adds only their own name; the Iris Supervisor and admins anyone; before the calendar is sent. After sending, the cell offers "Email the Iris Supervisor" (the musician's own email; nothing recorded) |
+| Participating Musicians (v0.2) | The date's playing `SessionAssignment`s (not absent), first names | Never stored in the title (D12) |
+| Location (v0.2) | `Session.location_id` → `Location` (the room) | Edited by whoever may edit rooms today |
 
 Nothing in the table is a new object, attribute or enum value.
 
@@ -441,6 +449,11 @@ PRs 1–4.
 ---
 
 ## 10. Open questions
+
+> **Answered by Lauren, Nov 29, 2026:** every recommendation below is
+> accepted, except that **questions 1 and 2 are replaced by columns**:
+> Participating Musicians and Location (section 2). Question 4's room shows
+> in the Location column. Question 13 (one-step leader change) is yes.
 
 Permissions, resident data and pay are untouched, but Lauren decides look
 and behaviour, so each needs a yes. A recommendation follows each.
