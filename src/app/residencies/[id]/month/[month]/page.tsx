@@ -8,6 +8,8 @@ import { recurrenceLabel, SESSION_KIND_LABELS, type CancellationReason, type Ser
 import { formatDay, formatMonth, formatTime, isMonth, localDateTime, monthWindow, shiftMonth } from "@/shared/domain/time";
 import { AddOneTimeForm } from "../month-controls";
 import { PublishPanel, type ScheduleCheckRow } from "../publish-panel";
+import { ScheduleSheet, SheetTabs } from "../schedule-sheet";
+import { sheetRows } from "../sheet-rows";
 import { ScheduleHeader, SessionCard, type CardSession } from "../session-card";
 import { StagePanel, type Stage } from "../stage-panel";
 import { DeleteSeriesButton, EndSeriesForm, SeriesForm } from "../../season/series-form";
@@ -185,6 +187,19 @@ export default async function MonthPage({
     (s) => s.location?.site_id === site.id && localDateTime(s.starts_at, tz).date.startsWith(month),
   );
 
+  // The sheet (D21): this building's month, with building tabs under it.
+  const tabs = sites.map((x) => ({ id: x.id, label: x.display_name }));
+  // "Email the Iris Supervisor" once the calendar is sent (Lauren, Nov 29, 2026).
+  const { data: staffRows } = await supabase
+    .from("staff_assignment")
+    .select("person(email), starts_on, ends_on")
+    .eq("residency_id", id)
+    .eq("role", "point_person");
+  const today = new Date().toISOString().slice(0, 10);
+  const supervisorEmail =
+    ((staffRows ?? []) as unknown as { person: { email: string } | null; starts_on: string; ends_on: string | null }[]).find(
+      (r) => r.starts_on <= today && (!r.ends_on || r.ends_on >= today),
+    )?.person?.email ?? null;
   type RosterRow = { roster_member: { person_id: string; left_on: string | null }[] };
   const rosterMap = new Map<string, string>();
   for (const s of (rosterRows ?? []) as unknown as RosterRow[])
@@ -216,15 +231,6 @@ export default async function MonthPage({
   };
 
   const special = sessions.filter((s) => s.is_special_event);
-  const bySeries = new Map<string, SessionRow[]>();
-  for (const s of sessions.filter((x) => !x.is_special_event && x.series_id)) {
-    bySeries.set(s.series_id!, [...(bySeries.get(s.series_id!) ?? []), s]);
-  }
-  const blocks = [...bySeries.values()].sort((a, b) => {
-    const wa = Math.min(...(a[0].series?.weekdays ?? [9])), wb = Math.min(...(b[0].series?.weekdays ?? [9]));
-    return wa - wb || (a[0].series?.start_time ?? "99").localeCompare(b[0].series?.start_time ?? "99");
-  });
-  const others = sessions.filter((s) => !s.is_special_event && !s.series_id);
 
   const latest = versions?.at(-1);
   // "Done reviewing" checklist (v0.35): everyone playing a date here this month that isn't "No Program".
@@ -255,22 +261,7 @@ export default async function MonthPage({
     <AppShell isAdmin={isAdmin}>
       <Link href={`/residencies/${id}`} className="text-sm text-muted hover:text-foreground">← {residency.name}</Link>
       <p className="mt-3 text-sm font-medium text-muted">Site Details</p>
-      <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{site.display_name} · {monthLabel}</h1>
-        <nav className="flex gap-2 text-sm" aria-label="Months">
-          <Link href={`${base}/${shiftMonth(month, -1)}?site=${site.id}`} className="rounded-full border border-border px-3 py-1 hover:bg-iris-soft">← {formatMonth(shiftMonth(month, -1))}</Link>
-          <Link href={`${base}/${shiftMonth(month, 1)}?site=${site.id}`} className="rounded-full border border-border px-3 py-1 hover:bg-iris-soft">{formatMonth(shiftMonth(month, 1))} →</Link>
-        </nav>
-      </div>
-      {sites.length > 1 && (
-        <nav className="mt-3 flex flex-wrap gap-2 text-sm" aria-label="Sites">
-          {sites.map((s) => (
-            <Link key={s.id} href={`${base}/${month}?site=${s.id}`} className={`rounded-full px-3 py-1 ${s.id === site.id ? "bg-iris text-white dark:text-background" : "border border-border hover:bg-iris-soft"}`}>
-              {s.display_name}
-            </Link>
-          ))}
-        </nav>
-      )}
+      <h1 className="mt-1 text-2xl font-semibold tracking-tight">{site.display_name} · {monthLabel}</h1>
       <p className="mt-3 text-sm">
         <span className="rounded-full bg-iris-soft px-3 py-1">{stateLabel}</span>
         {drafts > 0 && <span className="ml-2 text-muted">{drafts} draft{drafts === 1 ? "" : "s"}</span>}
@@ -284,6 +275,34 @@ export default async function MonthPage({
           : " · On draft dates you play in, you can edit the notes, room and musicians, and add the title when you lead the date (type “No Program” as the title to cancel it). The Iris Supervisor sets leaders; to change one, propose a different leader under More. Once the Lead Musician sends the calendar to the partner (the 10th), ask the Iris Supervisor for any change.")}
         {access.isAdminLead && !access.canSchedule && " As Lead Musician, you send the calendar to the partner on the 10th, enter the partner's changes, and mark it final by the 15th."}
       </p>
+
+      {(stage || access.canSchedule) && (
+        <StagePanel
+          residencyId={id}
+          siteId={site.id}
+          siteName={site.display_name}
+          month={month}
+          monthLabel={monthLabel}
+          stage={stage}
+          dueTeam={sm?.team_due_on ?? null}
+          dueFinal={sm?.final_due_on ?? null}
+          canSchedule={access.canSchedule}
+          isAdminLead={access.isAdminLead}
+        />
+      )}
+
+      <section className="schedule-sheet relative left-1/2 w-[calc(100vw-2rem)] max-w-[90rem] -translate-x-1/2 mt-6" aria-label={`${site.display_name} schedule sheet`}>
+        <ScheduleSheet
+          siteName={site.display_name}
+          month={month}
+          rows={sheetRows(sessions, site.display_name, toCard)}
+          monthBase={base}
+          siteId={site.id}
+          editing={{ ...cardProps, supervisorEmail }}
+        />
+        <SheetTabs tabs={tabs} current={site.id} base={`${base}/${month}`} />
+        <p className="sheet-noprint mt-2 text-xs text-muted">Each cell saves when you leave it. The ⋯ at the end of a row has musicians, moving a date and more. Ctrl+P prints only the sheet.</p>
+      </section>
 
       {endedNote && (
         <section role="status" className="mt-5 rounded-xl border border-iris/40 bg-iris-soft p-4 text-sm">
@@ -329,14 +348,29 @@ export default async function MonthPage({
         </section>
       )}
 
+      {/* Months not opened through the cycle keep the earlier review-and-publish steps. */}
+      {sessions.length > 0 && !stage && (
+        <PublishPanel
+          residencyId={id}
+          siteId={site.id}
+          siteName={site.display_name}
+          month={month}
+          monthLabel={monthLabel}
+          latest={latest ? { version: latest.version, state: latest.state } : null}
+          isPointPerson={access.isPointPerson}
+          canSchedule={access.canSchedule || access.isAdminLead}
+          draftCount={drafts}
+          needLeader={needLeader}
+          checks={checks}
+          myId={person.id}
+        />
+      )}
+
+      {sessions.length === 0 && <p className="mt-6 text-muted">Nothing scheduled at {site.display_name} for {monthLabel} yet.</p>}
+
       <section className={card}>
-        <h2 className="text-lg font-semibold">Weekly and monthly programs at {site.display_name}</h2>
-        <p className="mt-1 text-sm text-muted">
-          {access.canSchedule
-            ? "Set up the recurring programs here; filling in the month uses them. Edit, end or delete one below."
-            : "The recurring programs at this building."}{" "}
-          Leaders for the whole season are on the <Link href={`/residencies/${id}/season`} className="text-iris underline-offset-2 hover:underline">Season view</Link>.
-        </p>
+        <h2 className="text-lg font-semibold">Weekly programs and special events at {site.display_name}</h2>
+        <h3 className="mt-4 text-sm font-semibold">Weekly and monthly programs</h3>
         <div className="mt-3 divide-y divide-border">
           {siteSeries.map((x) => (
             <div key={x.id} className="py-3">
@@ -384,79 +418,25 @@ export default async function MonthPage({
             <div className="mt-4"><SeriesForm residencyId={id} rooms={rooms.length ? rooms : allRooms} musicians={roster} types={types} /></div>
           </details>
         )}
+
+        <h3 className="mt-6 border-t border-border pt-4 text-sm font-semibold">Special events in {monthLabel}</h3>
+        {special.length > 0 ? (
+          <>
+            <div className="mt-3"><ScheduleHeader /></div>
+            <ul>{special.map((s) => <SessionCard key={s.id} session={toCard(s, false)} {...cardProps} />)}</ul>
+          </>
+        ) : (
+          <p className="mt-2 text-sm text-muted">No special events at {site.display_name} in {monthLabel}.</p>
+        )}
+        {(access.canSchedule || access.isAdminLead) && (
+          <details className="mt-4 border-t border-border pt-4">
+            <summary className="cursor-pointer text-sm font-medium text-iris">Add a one-time program or special event</summary>
+            <div className="mt-4">
+              <AddOneTimeForm residencyId={id} timeZone={tz} rooms={rooms.length ? rooms : allRooms} defaultDate={`${month}-01`} />
+            </div>
+          </details>
+        )}
       </section>
-
-
-      {(stage || access.canSchedule) && (
-        <StagePanel
-          residencyId={id}
-          siteId={site.id}
-          siteName={site.display_name}
-          month={month}
-          monthLabel={monthLabel}
-          stage={stage}
-          dueTeam={sm?.team_due_on ?? null}
-          dueFinal={sm?.final_due_on ?? null}
-          canSchedule={access.canSchedule}
-          isAdminLead={access.isAdminLead}
-        />
-      )}
-
-      {/* Months not opened through the cycle keep the earlier review-and-publish steps. */}
-      {sessions.length > 0 && !stage && (
-        <PublishPanel
-          residencyId={id}
-          siteId={site.id}
-          siteName={site.display_name}
-          month={month}
-          monthLabel={monthLabel}
-          latest={latest ? { version: latest.version, state: latest.state } : null}
-          isPointPerson={access.isPointPerson}
-          canSchedule={access.canSchedule || access.isAdminLead}
-          draftCount={drafts}
-          needLeader={needLeader}
-          checks={checks}
-          myId={person.id}
-        />
-      )}
-
-      {sessions.length === 0 && <p className="mt-6 text-muted">Nothing scheduled at {site.display_name} for {monthLabel} yet.</p>}
-
-      {special.length > 0 && (
-        <section className={card}>
-          <h2 className="text-lg font-semibold">Special events</h2>
-          <div className="mt-3"><ScheduleHeader /></div>
-          <ul>{special.map((s) => <SessionCard key={s.id} session={toCard(s, false)} {...cardProps} />)}</ul>
-        </section>
-      )}
-
-      {(blocks.length > 0 || others.length > 0) && (
-        <section className={card}>
-          <h2 className="text-lg font-semibold">Regular programming</h2>
-          <div className="mt-3"><ScheduleHeader /></div>
-          {blocks.map((b) => (
-            <div key={b[0].series_id} className="mt-4 border-t border-border pt-3 first:border-t-0">
-              <h3 className="text-sm font-semibold text-muted">{b[0].series?.title}</h3>
-              <ul>{b.map((s) => <SessionCard key={s.id} session={toCard(s, true)} {...cardProps} />)}</ul>
-            </div>
-          ))}
-          {others.length > 0 && (
-            <div className="mt-4 border-t border-border pt-3">
-              <h3 className="text-sm font-semibold text-muted">Other programs</h3>
-              <ul>{others.map((s) => <SessionCard key={s.id} session={toCard(s, true)} {...cardProps} />)}</ul>
-            </div>
-          )}
-        </section>
-      )}
-
-      {(access.canSchedule || access.isAdminLead) && (
-        <section className={card}>
-          <h2 className="text-lg font-semibold">Add a one-time program or special event</h2>
-          <div className="mt-5">
-            <AddOneTimeForm residencyId={id} timeZone={tz} rooms={rooms.length ? rooms : allRooms} defaultDate={`${month}-01`} />
-          </div>
-        </section>
-      )}
     </AppShell>
   );
 }
