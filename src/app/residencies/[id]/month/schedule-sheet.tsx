@@ -224,7 +224,7 @@ export function ScheduleSheet({
   );
 }
 
-/** Building tabs under the sheet, as in a spreadsheet, plus "All" (read-only). */
+/** Building tabs under the sheet, as in a spreadsheet. */
 export function SheetTabs({ tabs, current, href }: { tabs: { id: string; label: string }[]; current: string; href: (id: string) => string }) {
   return (
     <nav aria-label="Buildings" className="sheet-noprint -mt-px flex flex-wrap gap-1 overflow-x-auto text-sm">

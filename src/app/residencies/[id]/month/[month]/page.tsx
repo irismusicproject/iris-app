@@ -75,7 +75,6 @@ export default async function MonthPage({
     .select("site(id, display_name, timezone, location(id, display_name, active))")
     .eq("residency_id", id);
   const sites = ((siteRows ?? []) as unknown as SiteRow[]).map((r) => r.site!).filter(Boolean).sort((a, b) => a.display_name.localeCompare(b.display_name));
-  const showAll = siteParam === "all" && sites.length > 1;
   const site = sites.find((s) => s.id === siteParam) ?? sites[0];
   const monthLabel = formatMonth(month);
   const base = `/residencies/${id}/month`;
@@ -187,9 +186,9 @@ export default async function MonthPage({
     (s) => s.location?.site_id === site.id && localDateTime(s.starts_at, tz).date.startsWith(month),
   );
 
-  // The sheet (D21 step 1): this building's month, or every building on the All tab.
-  const monthHref = (m: string) => `${base}/${m}?site=${showAll ? "all" : site.id}`;
-  const tabs = [...sites.map((x) => ({ id: x.id, label: x.display_name })), ...(sites.length > 1 ? [{ id: "all", label: "All" }] : [])];
+  // The sheet (D21 step 1): this building's month.
+  const monthHref = (m: string) => `${base}/${m}?site=${site.id}`;
+  const tabs = sites.map((x) => ({ id: x.id, label: x.display_name }));
   const tabHref = (sid: string) => `${base}/${month}?site=${sid}`;
   const sheetFor = (x: (typeof sites)[number]) =>
     sheetRows(
@@ -198,23 +197,6 @@ export default async function MonthPage({
       x.timezone,
       nameOf,
     );
-  if (showAll) {
-    return (
-      <AppShell isAdmin={isAdmin}>
-        <Link href={`/residencies/${id}`} className="text-sm text-muted hover:text-foreground">← {residency.name}</Link>
-        <p className="mt-3 text-sm font-medium text-muted">Site Details</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">All buildings · {monthLabel}</h1>
-        <p className="mt-2 text-sm text-muted">Every building, read-only. Open a building&apos;s tab to change its dates.</p>
-        <div className="schedule-sheet relative left-1/2 w-[calc(100vw-2rem)] max-w-[84rem] -translate-x-1/2 mt-5 flex flex-col gap-6">
-          {sites.map((x, i) => (
-            <ScheduleSheet key={x.id} siteName={x.display_name} month={month} rows={sheetFor(x)} monthHref={i === 0 ? monthHref : undefined} />
-          ))}
-        </div>
-        <SheetTabs tabs={tabs} current="all" href={tabHref} />
-      </AppShell>
-    );
-  }
-
   type RosterRow = { roster_member: { person_id: string; left_on: string | null }[] };
   const rosterMap = new Map<string, string>();
   for (const s of (rosterRows ?? []) as unknown as RosterRow[])
@@ -246,15 +228,6 @@ export default async function MonthPage({
   };
 
   const special = sessions.filter((s) => s.is_special_event);
-  const bySeries = new Map<string, SessionRow[]>();
-  for (const s of sessions.filter((x) => !x.is_special_event && x.series_id)) {
-    bySeries.set(s.series_id!, [...(bySeries.get(s.series_id!) ?? []), s]);
-  }
-  const blocks = [...bySeries.values()].sort((a, b) => {
-    const wa = Math.min(...(a[0].series?.weekdays ?? [9])), wb = Math.min(...(b[0].series?.weekdays ?? [9]));
-    return wa - wb || (a[0].series?.start_time ?? "99").localeCompare(b[0].series?.start_time ?? "99");
-  });
-  const others = sessions.filter((s) => !s.is_special_event && !s.series_id);
 
   const latest = versions?.at(-1);
   // "Done reviewing" checklist (v0.35): everyone playing a date here this month that isn't "No Program".
@@ -318,7 +291,7 @@ export default async function MonthPage({
       <section className="schedule-sheet relative left-1/2 w-[calc(100vw-2rem)] max-w-[84rem] -translate-x-1/2 mt-6" aria-label={`${site.display_name} schedule sheet`}>
         <ScheduleSheet siteName={site.display_name} month={month} rows={sheetFor(site)} monthHref={monthHref} />
         <SheetTabs tabs={tabs} current={site.id} href={tabHref} />
-        <p className="sheet-noprint mt-2 text-xs text-muted">The sheet is read-only for now. To change a date, use its card under Dates below. Ctrl+P prints only the sheet.</p>
+        <p className="sheet-noprint mt-2 text-xs text-muted">The sheet is read-only for now; typing in it comes next. Ctrl+P prints only the sheet.</p>
       </section>
 
       {endedNote && (
@@ -365,14 +338,29 @@ export default async function MonthPage({
         </section>
       )}
 
+      {/* Months not opened through the cycle keep the earlier review-and-publish steps. */}
+      {sessions.length > 0 && !stage && (
+        <PublishPanel
+          residencyId={id}
+          siteId={site.id}
+          siteName={site.display_name}
+          month={month}
+          monthLabel={monthLabel}
+          latest={latest ? { version: latest.version, state: latest.state } : null}
+          isPointPerson={access.isPointPerson}
+          canSchedule={access.canSchedule || access.isAdminLead}
+          draftCount={drafts}
+          needLeader={needLeader}
+          checks={checks}
+          myId={person.id}
+        />
+      )}
+
+      {sessions.length === 0 && <p className="mt-6 text-muted">Nothing scheduled at {site.display_name} for {monthLabel} yet.</p>}
+
       <section className={card}>
-        <h2 className="text-lg font-semibold">Weekly and monthly programs at {site.display_name}</h2>
-        <p className="mt-1 text-sm text-muted">
-          {access.canSchedule
-            ? "Set up the recurring programs here; filling in the month uses them. Edit, end or delete one below."
-            : "The recurring programs at this building."}{" "}
-          Leaders for the whole season are on the <Link href={`/residencies/${id}/season`} className="text-iris underline-offset-2 hover:underline">Season view</Link>.
-        </p>
+        <h2 className="text-lg font-semibold">Weekly programs and special events at {site.display_name}</h2>
+        <h3 className="mt-4 text-sm font-semibold">Weekly and monthly programs</h3>
         <div className="mt-3 divide-y divide-border">
           {siteSeries.map((x) => (
             <div key={x.id} className="py-3">
@@ -420,64 +408,25 @@ export default async function MonthPage({
             <div className="mt-4"><SeriesForm residencyId={id} rooms={rooms.length ? rooms : allRooms} musicians={roster} types={types} /></div>
           </details>
         )}
+
+        <h3 className="mt-6 border-t border-border pt-4 text-sm font-semibold">Special events in {monthLabel}</h3>
+        {special.length > 0 ? (
+          <>
+            <div className="mt-3"><ScheduleHeader /></div>
+            <ul>{special.map((s) => <SessionCard key={s.id} session={toCard(s, false)} {...cardProps} />)}</ul>
+          </>
+        ) : (
+          <p className="mt-2 text-sm text-muted">No special events at {site.display_name} in {monthLabel}.</p>
+        )}
+        {(access.canSchedule || access.isAdminLead) && (
+          <details className="mt-4 border-t border-border pt-4">
+            <summary className="cursor-pointer text-sm font-medium text-iris">Add a one-time program or special event</summary>
+            <div className="mt-4">
+              <AddOneTimeForm residencyId={id} timeZone={tz} rooms={rooms.length ? rooms : allRooms} defaultDate={`${month}-01`} />
+            </div>
+          </details>
+        )}
       </section>
-
-
-      {/* Months not opened through the cycle keep the earlier review-and-publish steps. */}
-      {sessions.length > 0 && !stage && (
-        <PublishPanel
-          residencyId={id}
-          siteId={site.id}
-          siteName={site.display_name}
-          month={month}
-          monthLabel={monthLabel}
-          latest={latest ? { version: latest.version, state: latest.state } : null}
-          isPointPerson={access.isPointPerson}
-          canSchedule={access.canSchedule || access.isAdminLead}
-          draftCount={drafts}
-          needLeader={needLeader}
-          checks={checks}
-          myId={person.id}
-        />
-      )}
-
-      {sessions.length === 0 && <p className="mt-6 text-muted">Nothing scheduled at {site.display_name} for {monthLabel} yet.</p>}
-
-      {special.length > 0 && (
-        <section className={card}>
-          <h2 className="text-lg font-semibold">Dates: special events</h2>
-          <div className="mt-3"><ScheduleHeader /></div>
-          <ul>{special.map((s) => <SessionCard key={s.id} session={toCard(s, false)} {...cardProps} />)}</ul>
-        </section>
-      )}
-
-      {(blocks.length > 0 || others.length > 0) && (
-        <section className={card}>
-          <h2 className="text-lg font-semibold">Dates: regular programming</h2>
-          <div className="mt-3"><ScheduleHeader /></div>
-          {blocks.map((b) => (
-            <div key={b[0].series_id} className="mt-4 border-t border-border pt-3 first:border-t-0">
-              <h3 className="text-sm font-semibold text-muted">{b[0].series?.title}</h3>
-              <ul>{b.map((s) => <SessionCard key={s.id} session={toCard(s, true)} {...cardProps} />)}</ul>
-            </div>
-          ))}
-          {others.length > 0 && (
-            <div className="mt-4 border-t border-border pt-3">
-              <h3 className="text-sm font-semibold text-muted">Other programs</h3>
-              <ul>{others.map((s) => <SessionCard key={s.id} session={toCard(s, true)} {...cardProps} />)}</ul>
-            </div>
-          )}
-        </section>
-      )}
-
-      {(access.canSchedule || access.isAdminLead) && (
-        <section className={card}>
-          <h2 className="text-lg font-semibold">Add a one-time program or special event</h2>
-          <div className="mt-5">
-            <AddOneTimeForm residencyId={id} timeZone={tz} rooms={rooms.length ? rooms : allRooms} defaultDate={`${month}-01`} />
-          </div>
-        </section>
-      )}
     </AppShell>
   );
 }
